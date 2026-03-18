@@ -159,12 +159,17 @@ def main():
         print(f"Found {len(pdf_files)} files in {input_dir}. Starting batch processing...")
         
         for pdf_file in pdf_files:
-            success = run_yomiage(pdf_file, args.speaker, args.speed)
-            if success:
-                print(f"Moving {pdf_file} to {complete_dir}")
-                shutil.move(pdf_file, os.path.join(complete_dir, os.path.basename(pdf_file)))
-            else:
-                print(f"Skipping move for {pdf_file} due to error.")
+            try:
+                success = run_yomiage(pdf_file, args.speaker, args.speed)
+                if success:
+                    print(f"Moving {pdf_file} to {complete_dir}")
+                    shutil.move(pdf_file, os.path.join(complete_dir, os.path.basename(pdf_file)))
+                else:
+                    print(f"Skipping move for {pdf_file} due to error.")
+            except Exception as e:
+                print(f"Error processing {pdf_file}: {e}")
+                import traceback
+                traceback.print_exc()
         
         print("\nBatch processing finished!")
 
