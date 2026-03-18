@@ -4,7 +4,7 @@ import sys
 import shutil
 import glob
 from config import config
-from pdf_to_texts import PDFExtractor
+from pdf_to_texts import PDFExtractor, TextExtractor
 from text_preprocessor import TextPreprocessor
 from eng_to_kana import EnglishToKana
 from voicevox import Voicevox
@@ -14,7 +14,15 @@ def run_yomiage(pdf_path, speaker_id=None, speed=None, output_path=None):
     # 1. 初期化
     print(f"\n--- Starting processing: {pdf_path} ---")
     try:
-        extractor = PDFExtractor(pdf_path)
+        # 拡張子によってエキストラクターを切り替え
+        ext = pdf_path.lower().split('.')[-1]
+        if ext == "pdf":
+            extractor = PDFExtractor(pdf_path)
+        elif ext in ["txt", "md"]:
+            extractor = TextExtractor(pdf_path)
+        else:
+            print(f"Unsupported file format: {ext}")
+            return False
         
         word_dict = TextPreprocessor.load_dict_file("dicts/word_dict.txt")
         regex_dict = TextPreprocessor.load_dict_file("dicts/regex_dict.txt")
@@ -32,7 +40,7 @@ def run_yomiage(pdf_path, speaker_id=None, speed=None, output_path=None):
         # 2. テキスト抽出
         sentences = extractor.extract_text()
         if not sentences:
-            print("No text found in PDF.")
+            print(f"No text found in {pdf_path}.")
             return False
 
         print(f"Extracted {len(sentences)} units.")
@@ -138,12 +146,17 @@ def main():
         os.makedirs(input_dir, exist_ok=True)
         os.makedirs(complete_dir, exist_ok=True)
         
-        pdf_files = glob.glob(os.path.join(input_dir, "*.pdf"))
+        # 処理対象の拡張子
+        patterns = ["*.pdf", "*.txt", "*.md"]
+        pdf_files = []
+        for p in patterns:
+            pdf_files.extend(glob.glob(os.path.join(input_dir, p)))
+            
         if not pdf_files:
-            print(f"No PDF files found in {input_dir}. Please put your PDFs there.")
+            print(f"No PDF, TXT, or MD files found in {input_dir}. Please put your files there.")
             return
             
-        print(f"Found {len(pdf_files)} PDFs in {input_dir}. Starting batch processing...")
+        print(f"Found {len(pdf_files)} files in {input_dir}. Starting batch processing...")
         
         for pdf_file in pdf_files:
             success = run_yomiage(pdf_file, args.speaker, args.speed)

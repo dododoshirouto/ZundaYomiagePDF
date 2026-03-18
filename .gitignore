@@ -5,4 +5,8 @@ outputs/
 __pycache__/
 
 pdf_inputs/*.pdf
+pdf_inputs/*.txt
+pdf_inputs/*.md
 pdf_completed/*.pdf
+pdf_completed/*.txt
+pdf_completed/*.md
