@@ -2,3 +2,4 @@ venv/
 voicevox_core/
 cmudict-0.7b_baseform
 outputs/
+__pycache__/
