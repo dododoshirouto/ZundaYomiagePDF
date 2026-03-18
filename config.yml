@@ -1,14 +1,21 @@
 default:
-  speaker_id: 3
-  speed: 1.2
-  pitch: 0.0
-  intonation_scale: 1.0
-  volume: 1.0
+  voicevox:
+    speaker_id: 3
+    speed: 1.2
+    pitch: 0.0
+    intonation_scale: 1.0
+    volume: 1.0
+  output:
+    dir: "outputs/"
+    filename: "{pdf_file_name}_speak-{speaker_id}_x{speed}_{index}.mp3"
+  gap_duration_s:
+    after_title: 0.8
+    before_header: 0.5
+    after_header: 0.5
+    before_footer: 0.5
+    before_paragraph: 0.3
 vv_core:
   path:
     onnx_lib: "voicevox_core/onnxruntime/lib/"
     models: "voicevox_core/models/"
     open_jtalk_dict_dir: "voicevox_core/dict/open_jtalk_dic_utf_8-1.11"
-output:
-  dir: "outputs/"
-  filename: "{pdf_file_name}_speak-{speaker_id}_x{speed}_{index}.mp3"

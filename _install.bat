@@ -33,7 +33,7 @@ IF EXIST additional_libraries IF EXIST models IF EXIST dict IF EXIST onnxruntime
     ) else (
         echo Failed to download download.exe
     )
-    download --exclude c-api --devices cuda
+    .\download.exe --exclude c-api --devices cuda
     del download.exe /Q
 :skip_voicevox_core
 

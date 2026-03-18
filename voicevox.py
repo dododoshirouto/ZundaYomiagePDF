@@ -1,3 +1,6 @@
+# voicevox_core v0.16.4
+# 生成するところだけを担当
+
 class Voicevox:
     def __init__(self):
         self.speaker_id = 3
