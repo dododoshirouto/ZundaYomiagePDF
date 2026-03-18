@@ -175,7 +175,8 @@ class PDFExtractor:
         import re
         
         # まず改行で分割する（ブロック結合時に挿入したものや元の改行を尊重）
-        lines = [l.strip() for l in text.split('\n') if l.strip()]
+        # lines = [l.strip() for l in text.split('\n') if l.strip()]
+        lines = ["".join(text.split('\n'))]
         
         final_sentences = []
         for line in lines:

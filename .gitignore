@@ -3,3 +3,6 @@ voicevox_core/
 cmudict-0.7b_baseform
 outputs/
 __pycache__/
+
+pdf_inputs/*.pdf
+pdf_completed/*.pdf

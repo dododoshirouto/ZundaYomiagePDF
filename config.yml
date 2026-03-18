@@ -20,7 +20,7 @@ default:
     volume: -10
     fade_in_ms: 800
     fade_out_ms: 1200
-    min_headings: 3
+    min_headings: 999999
     switch_interval_sentences: 15
 vv_core:
   path:
