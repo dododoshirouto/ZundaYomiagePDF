@@ -25,7 +25,7 @@ IF EXIST venv GOTO :skip_venv
 
 venv\Scripts\pip install https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.4/voicevox_core-0.16.4-cp310-abi3-win_amd64.whl
 
-if EXIST voicevox_core GOTO :skip_voicevox_core
+IF EXIST additional_libraries IF EXIST models IF EXIST dict IF EXIST onnxruntime GOTO :skip_voicevox_core
     echo Downloading VOICEVOX core downloader...
     curl -L -o download.exe https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.4/download-windows-x64.exe
     if %errorlevel% equ 0 (
@@ -35,6 +35,11 @@ if EXIST voicevox_core GOTO :skip_voicevox_core
     )
     download --exclude c-api --devices cuda
     del download.exe /Q
+    move /Y voicevox_core\additional_libraries .
+    move /Y voicevox_core\dict .
+    move /Y voicevox_core\models .
+    move /Y voicevox_core\onnxruntime .
+    rmdir /S /Q voicevox_core
 :skip_voicevox_core
 
 venv\Scripts\pip install -r requirements.txt
@@ -59,7 +64,7 @@ IF EXIST cmudict-0.7b_baseform (
     strawberry-perl\perl\bin\perl.exe make_baseform.pl cmudict-0.7b cmudict-0.7b_baseform
     del cmudict-0.7b /Q
     del make_baseform.pl /Q
-    del strawberry-perl /Q
+    rmdir /S /Q strawberry-perl
 :skip_cmudict
 
 pause
