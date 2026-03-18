@@ -1,9 +1,4 @@
 venv/
 voicevox_core/
 cmudict-0.7b_baseform
-
-# voicevox_core
-additional_libraries/
-dict/
-models/
-onnxruntime/
+outputs/

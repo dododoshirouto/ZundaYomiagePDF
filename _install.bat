@@ -35,11 +35,6 @@ IF EXIST additional_libraries IF EXIST models IF EXIST dict IF EXIST onnxruntime
     )
     download --exclude c-api --devices cuda
     del download.exe /Q
-    move /Y voicevox_core\additional_libraries .
-    move /Y voicevox_core\dict .
-    move /Y voicevox_core\models .
-    move /Y voicevox_core\onnxruntime .
-    rmdir /S /Q voicevox_core
 :skip_voicevox_core
 
 venv\Scripts\pip install -r requirements.txt
