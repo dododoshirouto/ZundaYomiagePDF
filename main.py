@@ -107,7 +107,14 @@ def run_yomiage(pdf_path, speaker_id=None, speed=None, output_path=None):
         else:
             filename = output_path
 
-        final_path = converter.merge_wavs_to_mp3_with_bgm(wav_binaries, filename)
+        final_path = converter.merge_wavs_to_mp3_with_bgm(
+            wav_binaries, 
+            filename,
+            bgm_dir=config.bgm_settings.get("path", "bgm"),
+            bgm_volume_db=config.bgm_volume,
+            fade_in_ms=config.bgm_fade_in_ms,
+            fade_out_ms=config.bgm_fade_out_ms
+        )
         print(f"Done! Saved to: {final_path}")
         return True
 

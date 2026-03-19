@@ -20,6 +20,13 @@ class Config:
         
         self.gap_duration_s = self.data.get("default", {}).get("gap_duration_s", {})
 
+        self.bgm_settings = self.data.get("default", {}).get("bgm", {})
+        self.bgm_enabled = self.bgm_settings.get("enable", False)
+        self.bgm_volume = self.bgm_settings.get("volume", -20)
+        self.bgm_fade_in_ms = self.bgm_settings.get("fade_in_ms", 1000)
+        self.bgm_fade_out_ms = self.bgm_settings.get("fade_out_ms", 1000)
+        self.bgm_switch_interval = self.bgm_settings.get("switch_interval_sentences", 15)
+
         # Core paths
         self.vv_core_settings = self.data.get("vv_core", {})
         self.onnx_lib_path = self.vv_core_settings.get("path", {}).get("onnx_lib", "voicevox_core/onnxruntime/lib/")

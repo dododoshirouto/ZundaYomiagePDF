@@ -8,16 +8,17 @@ class AudioConverter:
         if not os.path.exists(self.output_dir):
             os.makedirs(self.output_dir)
 
-    def merge_wavs_to_mp3_with_bgm(self, wav_infos, output_filename, gap_ms=300, bgm_dir="bgm", bgm_volume_db=-20):
+    def merge_wavs_to_mp3_with_bgm(self, wav_infos, output_filename, gap_ms=300, bgm_dir="bgm", bgm_volume_db=-20, fade_in_ms=1000, fade_out_ms=1000):
         """
         WAVバイナリと見出しフラグのリストを受け取り、ギャップを挟んで結合する。
         BGMディレクトリから曲を選び、見出しごとに切り替えながらループ・合成する。
         wav_infos: list of {"wav": bytes, "is_heading": bool}
+        フェード処理シーケンス:
+        読み上げ終了 -> BGMフェードアウト開始 -> フェードアウト終了 -> 次のBGMフェードイン開始 -> フェードイン終了 -> 次の読み上げ開始
         """
         import random
         from pydub import AudioSegment
         
-        combined_voice = AudioSegment.empty()
         silence = AudioSegment.silent(duration=gap_ms)
         
         # BGMファイルをリストアップ
@@ -44,6 +45,7 @@ class AudioConverter:
             
             current_section_voice += segment
             if i < len(wav_infos) - 1:
+                # セクション内の文の間には通常のギャップを入れる
                 current_section_voice += silence
                 
         if len(current_section_voice) > 0:
@@ -58,7 +60,6 @@ class AudioConverter:
             bgm_segment = None
             if bgm_pool:
                 bgm_path = random.choice(bgm_pool)
-                # 同じBGMが連続しないようにプールの管理を行う簡易ロジック
                 if len(bgm_files) > 1:
                     bgm_pool.remove(bgm_path)
                     if not bgm_pool:
@@ -69,29 +70,33 @@ class AudioConverter:
                         bgm_segment = AudioSegment.from_wav(bgm_path)
                     else:
                         bgm_segment = AudioSegment.from_mp3(bgm_path)
-                        
-                    # 音量調整
+                    
                     bgm_segment = bgm_segment + bgm_volume_db
                 except Exception as e:
                     print(f"Failed to load BGM {bgm_path}: {e}")
                     bgm_segment = None
             
-            # BGMをセクションの長さに合うようにループ・切り取りする
             if bgm_segment and len(bgm_segment) > 0:
-                # フェードイン・フェードアウト用 (2000ms)
-                fade_ms = min(2000, len(section_voice) // 2)
+                # セクション全体の長さ = フェードイン + 音声 + フェードアウト
+                voice_len = len(section_voice)
+                total_section_len = fade_in_ms + voice_len + fade_out_ms
                 
-                looped_bgm = bgm_segment * (len(section_voice) // len(bgm_segment) + 1)
-                looped_bgm = looped_bgm[:len(section_voice)]
+                # BGMを必要な長さにループさせる
+                looped_bgm = bgm_segment * (total_section_len // len(bgm_segment) + 1)
+                looped_bgm = looped_bgm[:total_section_len]
                 
                 # BGMのフェード処理
-                if fade_ms > 0:
-                    looped_bgm = looped_bgm.fade_in(fade_ms).fade_out(fade_ms)
-                    
-                # 音声とBGMを重ねる
-                mixed_section = section_voice.overlay(looped_bgm)
+                looped_bgm = looped_bgm.fade_in(fade_in_ms).fade_out(fade_out_ms)
+                
+                # 音声のベースとなる無音セグメント（音声と同じ長さのBGMを切り出してくる）
+                # 実際には looped_bgm 自体に音声を重ねる
+                # 重ねる位置は fade_in_ms の後
+                mixed_section = looped_bgm.overlay(section_voice, position=fade_in_ms)
             else:
-                mixed_section = section_voice
+                # BGMがない場合は、音声の前後に無音を追加して長さを合わせる（遷移の「間」を維持するため）
+                prefix_silence = AudioSegment.silent(duration=fade_in_ms)
+                suffix_silence = AudioSegment.silent(duration=fade_out_ms)
+                mixed_section = prefix_silence + section_voice + suffix_silence
                 
             final_audio += mixed_section
             
