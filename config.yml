@@ -17,7 +17,7 @@ default:
   bgm:
     enable: true
     path: "bgm/"
-    volume: -10
+    volume: -24
     fade_in_ms: 800
     fade_out_ms: 1200
     min_headings: 999999
