@@ -4,3 +4,4 @@ pyyaml
 mecab-python3
 unidic-lite
 # voicevox_core (Should be installed via whl as in _install.bat)
+sentence-transformers

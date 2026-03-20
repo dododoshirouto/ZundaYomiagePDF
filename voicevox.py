@@ -14,7 +14,6 @@ class Voicevox:
         )
         
         # 2. 音声モデルの読み込み (0.vvmをデフォルトとする)
-        # TODO: speaker_idに応じて動的にモデルをロードする仕組み
         model_path = os.path.join(config.models_path, "vvms/0.vvm")
         with VoiceModelFile.open(model_path) as model:
             self.synthesizer.load_voice_model(model)
@@ -35,7 +34,7 @@ class Voicevox:
         if intonation_scale is not None: self.intonation_scale = intonation_scale
         if volume is not None: self.volume = volume
 
-    def generate_wav(self, text):
+    def generate_wav(self, text, pitch=None, intonation=None):
         """
         テキストを音声(WAV)に変換してバイナリを返す
         """
@@ -44,8 +43,8 @@ class Voicevox:
         
         # 2. パラメータの適用
         audio_query.speed_scale = self.speed
-        audio_query.pitch_scale = self.pitch
-        audio_query.intonation_scale = self.intonation_scale
+        audio_query.pitch_scale = pitch if pitch is not None else self.pitch
+        audio_query.intonation_scale = intonation if intonation is not None else self.intonation_scale
         audio_query.volume_scale = self.volume
         
         # 3. 音声合成

@@ -57,11 +57,78 @@ def run_yomiage(pdf_path, speaker_id=None, speed=None, output_path=None):
                 for i, s in enumerate(sentences):
                     s["is_heading"] = (i % interval == 0)
         
-        # 2.5 デバッグ用テキスト出力
+        # 2.5 デバッグ用ディレクトリの準備
         pdf_file_name = os.path.splitext(os.path.basename(pdf_path))[0]
         debug_dir = config.output_dir
         os.makedirs(debug_dir, exist_ok=True)
         
+        # 感情解析
+        from emotion_analyzer import EmotionAnalyzer
+        analyzer = EmotionAnalyzer()
+        
+        # 3. 前処理と音声合成
+        wav_binaries = []
+        
+        # 感情パラメータの初期化
+        current_pitch = vv.pitch
+        current_intonation = vv.intonation_scale
+        
+        for i, sentence_info in enumerate(sentences):
+            sentence_text = sentence_info["text"]
+            is_heading = sentence_info.get("is_heading", False)
+            
+            # BGM切り替え（見出し）などのタイミングでパラメータをリセット
+            if is_heading:
+                current_pitch = vv.pitch
+                current_intonation = vv.intonation_scale
+                print(f"  [Reset] Parameters reset to base for heading.")
+
+            # 置換処理
+            text = preprocessor.preprocess(sentence_text)
+            # 英語カタカナ変換
+            text = e2k.convert_text(text)
+            
+            # 感情解析（スカラー成分解析）
+            res = analyzer.analyze(text)
+            
+            if res["components"]:
+                # 感情が検出された場合、累積加算
+                current_pitch += res["pitch_delta"]
+                current_intonation += res["intonation_delta"]
+            else:
+                # どの感情も閾値を超えなかった場合、初期値に向かって減衰
+                decay = config.emotion_decay_rate
+                current_pitch = current_pitch * decay
+                # 抑揚は初期値(config.intonation_scale)に向かって減衰
+                base_intl = config.intonation_scale
+                current_intonation = base_intl + (current_intonation - base_intl) * decay
+                print(f"  [Decay] No emotion detected. Parameters decaying towards base.")
+            
+            # クランプ処理
+            current_pitch = max(-0.15, min(0.15, current_pitch))
+            current_intonation = max(0.0, min(2.0, current_intonation))
+            
+            # ログ表示用の成分文字列
+            comp_str = ", ".join([f"{k}:{v:.2f}" for k, v in res["components"].items()])
+            if comp_str:
+                print(f"  [Emotion] {comp_str} -> pitch:{current_pitch:.2f}, int:{current_intonation:.2f}")
+            
+            # 文情報に感情結果を付与（後のデバッグ出力用）
+            sentence_info["emotion_res"] = res
+            sentence_info["current_pitch"] = current_pitch
+            sentence_info["current_intonation"] = current_intonation
+
+            print(f"[{i+1}/{len(sentences)}] Processing: {text[:30]}...")
+            
+            try:
+                wav = vv.generate_wav(text, pitch=current_pitch, intonation=current_intonation)
+                wav_binaries.append({"wav": wav, "is_heading": is_heading})
+            except Exception as e:
+                print(f"Skip failed sentence: {text[:20]}... Error: {e}")
+
+        # 3.5 デバッグ用テキスト出力（合成後の詳細情報を含む）
+        pdf_file_name = os.path.splitext(os.path.basename(pdf_path))[0]
+        debug_dir = config.output_dir
         structure_file = os.path.join(debug_dir, f"{pdf_file_name}_debug_structure.txt")
         sentences_file = os.path.join(debug_dir, f"{pdf_file_name}_debug_sentences.txt")
         
@@ -70,30 +137,20 @@ def run_yomiage(pdf_path, speaker_id=None, speed=None, output_path=None):
                  open(sentences_file, "w", encoding="utf-8") as f2:
                 for s in sentences:
                     prefix = "[HEADING] " if s.get("is_heading") else "          "
-                    f1.write(f"{prefix}{s['text']}\n")
+                    
+                    # 感情成分のサマリー作成
+                    emo_info = s.get("emotion_res", {})
+                    comps = emo_info.get("components", {})
+                    emo_str = ""
+                    if comps:
+                        emo_details = ", ".join([f"{k}:{v}" for k, v in comps.items()])
+                        emo_str = f"[{emo_details}] "
+                    
+                    f1.write(f"{prefix}{emo_str}{s['text']}\n")
                     f2.write(f"{s['text']}\n")
-            print(f"Debug info saved to {structure_file} and {sentences_file}")
+            print(f"Debug info updated to {structure_file}")
         except Exception as e:
-            print(f"Failed to save debug info: {e}")
-        
-        # 3. 前処理と音声合成
-        wav_binaries = []
-        for i, sentence_info in enumerate(sentences):
-            sentence_text = sentence_info["text"]
-            is_heading = sentence_info.get("is_heading", False)
-                
-            # 置換処理
-            text = preprocessor.preprocess(sentence_text)
-            # 英語カタカナ変換
-            text = e2k.convert_text(text)
-            
-            print(f"[{i+1}/{len(sentences)}] Processing: {text[:30]}...")
-            
-            try:
-                wav = vv.generate_wav(text)
-                wav_binaries.append({"wav": wav, "is_heading": is_heading})
-            except Exception as e:
-                print(f"Skip failed sentence: {text[:20]}... Error: {e}")
+            print(f"Failed to update debug info: {e}")
 
         # 4. MP3変換と保存
         if not output_path:

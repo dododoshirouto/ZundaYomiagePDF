@@ -26,6 +26,12 @@ class Config:
         self.bgm_fade_in_ms = self.bgm_settings.get("fade_in_ms", 1000)
         self.bgm_fade_out_ms = self.bgm_settings.get("fade_out_ms", 1000)
         self.bgm_switch_interval = self.bgm_settings.get("switch_interval_sentences", 15)
+        
+        # Emotions
+        self.emotion_settings = self.data.get("default", {}).get("emotions", {})
+        self.emotion_threshold = self.emotion_settings.get("threshold", 0.3)
+        self.emotion_decay_rate = self.emotion_settings.get("decay_rate", 0.5)
+        self.emotions_list = self.emotion_settings.get("list", [])
 
         # Core paths
         self.vv_core_settings = self.data.get("vv_core", {})
